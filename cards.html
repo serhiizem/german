@@ -92,7 +92,8 @@ details.filters > summary { cursor: pointer; color: var(--muted); font-size: .9r
     <summary>Что тренируем</summary>
     <div class="row" id="lessons"><span class="label">Уроки</span></div>
     <div class="row" id="kinds"><span class="label">Тип карточек из уроков</span></div>
-    <div class="row" id="secs"><span class="label">Управление и формы (отдельный раздел)</span></div>
+    <div class="row" id="secs"><span class="label">Управление и формы</span></div>
+    <div class="row" id="verbs"><span class="label">Неправильные глаголы</span></div>
     <div class="row">
       <span class="label">Лицевая сторона</span>
       <div class="seg" id="side"></div>
@@ -146,7 +147,7 @@ COURSE.loadAll().then(() => {
   const saveStars = () => localStorage.setItem(STARS, JSON.stringify([...stars]));
 
   const picker = Picker({
-    lessonRoot: $('lessons'), secRoot: $('secs'), kindRoot: $('kinds'), key: 'de-course:cards:pick',
+    lessonRoot: $('lessons'), secRoot: $('secs'), verbRoot: $('verbs'), kindRoot: $('kinds'), key: 'de-course:cards:pick',
     defaults: { src: ['L01'], kinds: ['w'] }, onChange: rebuild,
   });
   $('to-drive').href = `drive.html?src=${[...picker.state.src]}&k=${[...picker.state.kinds]}`;
@@ -216,7 +217,7 @@ COURSE.loadAll().then(() => {
     const has = deck.length > 0;
     ['prev', 'again', 'next'].forEach((id) => { $(id).disabled = !has; });
     if (!has) {
-      $('fmain').innerHTML = `<span class="empty">${opt.starred ? 'Нет карточек с ★. Отмечай трудные кнопкой «Ещё раз».' : 'Нет карточек — выбери уроки (и тип) или раздел управления.'}</span>`;
+      $('fmain').innerHTML = `<span class="empty">${opt.starred ? 'Нет карточек с ★. Отмечай трудные кнопкой «Ещё раз».' : 'Нет карточек — выбери уроки (и тип), раздел управления или глаголы.'}</span>`;
       $('fcue').textContent = $('ftag').textContent = '';
       $('count').textContent = '0 / 0';
       return;

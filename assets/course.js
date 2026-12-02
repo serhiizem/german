@@ -4,7 +4,8 @@
  * Data files call COURSE.lesson({...}) and COURSE.reference({...}).
  * Two kinds of card sources:
  *   lessons  (L00…L23) — words and sentences, filtered further by kind (w / s);
- *   sections (r-auf, v-ei, …) — the "Управление и формы" track, derived from data/reference.js.
+ *   sections — the "Управление и формы" track (r-auf, preps, …) and the irregular verbs
+ *   page (v-ei, v-m, …), both derived from data/reference.js.
  */
 window.COURSE = (() => {
   const lessons = [];
@@ -12,7 +13,7 @@ window.COURSE = (() => {
   const curriculum = [];
 
   const KINDS = [['w', 'Слова'], ['s', 'Предложения']];
-  const KIND_NAMES = { w: 'Слова', s: 'Предложения', r: 'Управление', a: 'С предлогом', p: 'Предлог', v: 'Сильный глагол' };
+  const KIND_NAMES = { w: 'Слова', s: 'Предложения', r: 'Управление', a: 'С предлогом', p: 'Предлог', v: 'Неправильный глагол' };
   const SECTIONS = [
     ['r-dat', 'Глаголы + Dativ', 'helfen, gefallen, gehören, danken… — «кому?», где по-русски часто «кого?»'],
     ['r-two', 'Два дополнения', 'jdm etwas geben: Dativ (кому) + Akkusativ (что); kosten, nennen + A + A'],
@@ -26,12 +27,16 @@ window.COURSE = (() => {
     ['a-adj', 'Прилагательные с предлогами', 'stolz auf, zufrieden mit, begeistert von…'],
     ['a-noun', 'Существительные с предлогами', 'die Angst vor, die Lust auf, der Grund für…'],
     ['preps', 'Предлоги и падежи', 'только Akk, только Dat, двойные (wo?/wohin?), Genitiv'],
-    ['v-ei', 'Сильные: ei – ie – ie / ei – i – i', 'bleiben – blieb – geblieben, leiden – litt – gelitten'],
-    ['v-ie', 'Сильные: ie – o – o', 'fliegen – flog – geflogen'],
-    ['v-i', 'Сильные: i – a – u / o', 'finden – fand – gefunden, beginnen – begann – begonnen'],
-    ['v-e', 'Сильные: e – a – o / e – a – e', 'sprechen – sprach – gesprochen, lesen – las – gelesen'],
-    ['v-a', 'Сильные: a – u – a / a – ie – a', 'fahren – fuhr – gefahren, schlafen – schlief – geschlafen'],
-    ['v-x', 'Смешанные и неправильные', 'sein, haben, werden, wissen, bringen, denken, gehen, stehen…'],
+  ];
+  /* separate page verbs.html: strong and irregular verbs by vowel pattern */
+  const VERB_SECTIONS = [
+    ['v-m', 'Модальные глаголы', 'können, müssen, dürfen, wollen, sollen, mögen — в Präsens ich = er: ich kann, er kann'],
+    ['v-x', 'Неправильные и смешанные', 'sein, haben, werden, wissen, gehen, stehen, bringen – brachte – gebracht…'],
+    ['v-e', 'e – a – o / e – a – e', 'sprechen – sprach – gesprochen, lesen – las – gelesen; в Präsens e → i / ie'],
+    ['v-a', 'a – u / ie – a (Partizip как инфинитив)', 'fahren – fuhr – gefahren, schlafen – schlief – geschlafen, rufen – rief – gerufen; в Präsens a → ä'],
+    ['v-ei', 'ei – ie – ie / ei – i – i', 'bleiben – blieb – geblieben, schneiden – schnitt – geschnitten'],
+    ['v-ie', 'ie (e, ü) – o – o', 'fliegen – flog – geflogen, heben – hob – gehoben, lügen – log – gelogen'],
+    ['v-i', 'i – a – u / i – a – o', 'finden – fand – gefunden, beginnen – begann – begonnen'],
   ];
 
   /* "+ D zu + D" → "Dativ zu Dativ", so the case is heard, not just seen */
@@ -98,7 +103,8 @@ window.COURSE = (() => {
   }
 
   return {
-    KINDS, KIND_NAMES, SECTIONS, spokenGov, govPrep,
+    KINDS, KIND_NAMES, SECTIONS, VERB_SECTIONS, spokenGov, govPrep,
+    sectionInfo(id) { return [...SECTIONS, ...VERB_SECTIONS].find((s) => s[0] === id); },
     lessons, ref, curriculum,
     lesson(L) { lessons.push(L); all = null; },
     reference(r) { for (const k of Object.keys(ref)) if (r[k]) ref[k].push(...r[k]); all = null; },

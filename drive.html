@@ -78,7 +78,8 @@ details > summary { cursor: pointer; color: var(--muted); font-size: .9rem; padd
     <summary>Что слушаем</summary>
     <div class="row" id="lessons"><span class="label">Уроки</span></div>
     <div class="row" id="kinds"><span class="label">Из уроков</span></div>
-    <div class="row" id="secs"><span class="label">Управление и формы (отдельный раздел)</span></div>
+    <div class="row" id="secs"><span class="label">Управление и формы</span></div>
+    <div class="row" id="verbs"><span class="label">Неправильные глаголы</span></div>
   </details>
   <details id="settings">
     <summary>Настройки</summary>
@@ -130,7 +131,7 @@ COURSE.loadAll().then(() => {
   const saveStars = () => localStorage.setItem(STARS, JSON.stringify([...stars]));
 
   const picker = Picker({
-    lessonRoot: $('lessons'), secRoot: $('secs'), kindRoot: $('kinds'), key: 'de-course:drive:pick',
+    lessonRoot: $('lessons'), secRoot: $('secs'), verbRoot: $('verbs'), kindRoot: $('kinds'), key: 'de-course:drive:pick',
     defaults: { src: ['L01'], kinds: ['s'] }, onChange: () => { stop(); rebuild(); },
   });
   if (new URLSearchParams(location.search).has('src')) $('filters').open = false;

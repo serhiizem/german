@@ -18,7 +18,8 @@
     <span class="num">Отдельный раздел · параллельно урокам</span>
     <h1 id="title">Управление и формы</h1>
     <p id="intro">Глаголы, прилагательные и существительные, которые требуют определённого падежа или предлога,
-      предлоги по падежам и сильные глаголы по типам чередования. Учи по темам в любом порядке, параллельно урокам.</p>
+      и предлоги по падежам. Учи по темам в любом порядке, параллельно урокам.
+      Сильные глаголы — в отдельном разделе <a href="verbs.html">«Неправильные глаголы»</a>.</p>
     <div class="lead-links" id="links"></div>
   </div>
 
@@ -48,6 +49,7 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const sec = new URLSearchParams(location.search).get('sec');
+  if (sec && sec.startsWith('v-')) { location.replace('verbs.html?sec=' + sec); return; }
   const S = COURSE.SECTIONS;
 
   /* ---------- overview ---------- */
@@ -57,7 +59,6 @@
     const groups = [
       ['Глаголы с управлением', (id) => id.startsWith('r-')],
       ['Прилагательные, существительные, предлоги', (id) => id.startsWith('a-') || id === 'preps'],
-      ['Сильные и неправильные глаголы', (id) => id.startsWith('v-')],
     ];
     let html = '';
     for (const [name, test] of groups) {
@@ -168,25 +169,6 @@
       items: cards.map((c) => ({ q: `${c.de} + ___`, a: c.gov.includes('wohin') ? 'A / D' : CASE[(c.gov.match(/\+ ([ADG])/) || [])[1]], say: c.ex })) });
     sets.push({ id: 'prep', type: 'choice', title: 'Вставь предлог', items: cards.map(prepItem).filter(Boolean) });
     sets.push({ id: 'say', type: 'say', title: 'Переведи пример (устно)', items: cards.map((c) => ({ q: c.exRu, a: c.ex })) });
-  }
-  if (kind === 'v') {
-    const parts = (c) => {
-      const sep = c.p3.includes(' ') ? c.p3.split(' ')[1] : '';
-      const base = sep ? c.de.slice(sep.length) : c.de;
-      const stem = base.replace(/e?n$/, '');
-      const ending = /[td]$/.test(stem) ? 'ete' : 'te';
-      return { sep, stem, weakPrt: stem + ending + (sep ? ' ' + sep : ''), weakP3: stem + (/[td]$/.test(stem) ? 'et' : 't') + (sep ? ' ' + sep : ''), part: c.perf.split(' ')[1] };
-    };
-    sets.push({ id: 'prt', type: 'choice', title: 'Präteritum', help: 'Выбери форму прошедшего времени (er/sie/es).',
-      items: cards.map((c) => { const p = parts(c); return { q: `${c.de} → er ___`, hint: c.ru, opts: shuffle([...new Set([c.prt, p.weakPrt, p.part])]), a: c.prt }; }) });
-    sets.push({ id: 'aux', type: 'choice', opts: ['hat', 'ist'], title: 'Perfekt: haben или sein?',
-      help: 'sein — глаголы движения и смены состояния (fahren, werden, sterben), а также sein, bleiben, passieren.',
-      items: cards.map((c) => ({ q: `${c.de}: er ___ ${parts(c).part}`, a: c.perf.split(' ')[0], say: `er ${c.perf}` })) });
-    const changing = cards.filter((c) => c.p3 !== parts(c).weakP3);
-    if (changing.length) {
-      sets.push({ id: 'p3', type: 'choice', title: 'Präsens: er/sie/es', help: 'Меняется ли корневая гласная у du и er?',
-        items: changing.map((c) => ({ q: `${c.de} → er ___`, opts: shuffle([...new Set([c.p3, parts(c).weakP3])]), a: c.p3 })) });
-    }
   }
 
   COURSE.lesson({ id: 'R-' + sec, num: 0, title, sets });

@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Неправильные глаголы — Немецкий</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .vforms { padding-left: 30px; margin-top: 2px; }
+  .vforms span { white-space: nowrap; }
+  .vforms .chg { color: var(--warn); font-weight: 700; }
+  .vforms small { color: var(--muted); }
+</style>
+</head>
+<body style="--accent:#2a8a6a">
+<header class="top">
+  <a class="home" id="back" href="index.html">← Курс</a>
+  <nav class="toc" id="toc"></nav>
+  <div class="score"><span id="score"></span><div class="bar"><i id="bar"></i></div></div>
+</header>
+
+<main>
+  <div class="hero">
+    <span class="num">Отдельный раздел · параллельно урокам</span>
+    <h1 id="title">Неправильные глаголы</h1>
+    <p id="intro">Сильные, смешанные и модальные глаголы: Präsens (er-форма), Präteritum и Partizip II с haben / sein.
+      Учи по типам чередования — глаголы одного типа меняются одинаково — или по уровню, начиная с самых частых.</p>
+    <div class="lead-links" id="links"></div>
+  </div>
+
+  <div id="overview"></div>
+
+  <section id="table" class="block hidden">
+    <h2>Список</h2>
+    <p class="note">Infinitiv — er (Präsens) · Präteritum · Perfekt. Выделено: гласная в Präsens меняется.</p>
+    <div id="table-body"></div>
+  </section>
+
+  <section id="practice" class="block hidden">
+    <div class="practice-head">
+      <h2>Упражнения</h2>
+      <button id="reset-all" class="link" type="button">Сбросить всё</button>
+    </div>
+    <div id="practice-list"></div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<script src="assets/course.js"></script>
+<script src="data/curriculum.js"></script>
+<script src="data/reference.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const sec = new URLSearchParams(location.search).get('sec');
+
+  const VS = COURSE.VERB_SECTIONS;
+  const LEVELS = [
+    ['lvl-A1', 'A1 — самые частые', 'Глаголы, без которых не обойтись: sein, haben, gehen, kommen, nehmen, sprechen…', (l) => l === 'A1'],
+    ['lvl-A2', 'A2', 'Следующие по частоте: einladen, ziehen, tragen, schneiden, bieten…', (l) => l === 'A2'],
+    ['lvl-B1', 'B1 – B2', 'Для уверенной речи: entscheiden, vergleichen, verschwinden, vermeiden…', (l) => l === 'B1' || l === 'B2'],
+  ];
+  const ALL = VS.flatMap(([id]) => COURSE.section(id));
+  const LIST = [...VS, ...LEVELS];
+  const cardsOf = (id) => {
+    const lv = LEVELS.find((l) => l[0] === id);
+    return lv ? ALL.filter((c) => lv[3](c.lvl)) : COURSE.section(id);
+  };
+  const allSrc = VS.map((s) => s[0]).join(',');
+
+  /* ---------- forms of a verb card ---------- */
+  const PREFIX = /^(unter|miss|emp|ent|ver|zer|be|er|ge)/;
+  function parts(c) {
+    const sep = c.p3.includes(' ') ? c.p3.split(' ')[1] : '';
+    const base = sep ? c.de.slice(sep.length) : c.de;
+    const stem = base.replace(/e?n$/, '');
+    const dt = /[td]$/.test(stem);
+    const [aux, part] = c.perf.split(' ');
+    const core = part.slice(sep.length);
+    const ge = core.startsWith('ge') && (!base.startsWith('ge') || core.startsWith('gege'));
+    const pre = ge ? '' : (base.match(PREFIX) || [''])[0];
+    const tail = sep ? ' ' + sep : '';
+    return {
+      sep, base, stem, aux, part, core, ge, pre, tail,
+      weakP3: stem + (dt ? 'et' : 't') + tail,
+      weakPrt: stem + (dt ? 'ete' : 'te') + tail,
+      weakPart: sep + (ge ? 'ge' : '') + stem + (dt ? 'et' : 't'),
+      p3Changes: c.p3 !== stem + (dt ? 'et' : 't') + tail,
+    };
+  }
+
+  /* wrong-but-plausible forms: swap the root vowel */
+  const ALT = { a: ['u', 'ie', 'o'], u: ['a', 'o'], o: ['a', 'u'], ie: ['i', 'o', 'a'], i: ['a', 'ie', 'u'], e: ['i', 'a', 'o'],
+    ei: ['ie', 'i'], au: ['ie', 'äu'], 'ä': ['a', 'e'], 'ö': ['o'], 'ü': ['u'], 'äu': ['au'], eu: ['ie'] };
+  function swaps(word, skip) {
+    const m = word.slice(skip).match(/ie|ei|au|äu|eu|[aeiouäöü]/);
+    if (!m) return [];
+    const at = skip + m.index;
+    return (ALT[m[0]] || []).map((v) => word.slice(0, at) + v + word.slice(at + m[0].length));
+  }
+  /* present-tense traps: the vowel changes that this verb does NOT have */
+  function p3Traps(c, p) {
+    const out = [];
+    const m = p.stem.slice(p.pre.length).match(/ie|ei|au|eu|[aeo]/);
+    if (m) {
+      const at = p.pre.length + m.index;
+      const ending = /[td]$/.test(p.stem) ? 'et' : 't';
+      const ch = { e: ['i', 'ie'], a: ['ä'], au: ['äu'], o: ['ö'] }[m[0]] || [];
+      for (const v of ch) out.push(p.stem.slice(0, at) + v + p.stem.slice(at + m[0].length) + ending + p.tail);
+    }
+    return out;
+  }
+  const shuffle = (a) => a.sort(() => Math.random() - 0.5);
+  const DUAL = (c) => /слабый/.test(c.ru);
+  /* the right answer + up to two distractors: `first` are preferred, `rest` fill up */
+  function options(right, first, rest) {
+    const bad = new Set([right.toLowerCase()]);
+    const out = [];
+    const take = (x) => { if (x && !bad.has(x.toLowerCase()) && out.length < 2) { bad.add(x.toLowerCase()); out.push(x); } };
+    first.forEach(take);
+    shuffle([...rest]).forEach(take);
+    return shuffle([right, ...out]);
+  }
+
+  /* ---------- overview ---------- */
+  if (!sec) {
+    $('score').parentNode.remove();
+    $('links').innerHTML = `<a class="pill" href="cards.html?src=${allSrc}">🃏 Карточки всех глаголов</a><a class="pill" href="drive.html?src=${allSrc}">🎧 Аудио-тренажёр</a>`;
+    const item = ([id, title, desc], n) => {
+      let st = {};
+      try { st = JSON.parse(localStorage.getItem('de-course:V-' + id)) || {}; } catch {}
+      const total = +localStorage.getItem('de-course:V-' + id + ':total') || 0;
+      const done = Object.keys(st).length;
+      const prog = total && done ? (done >= total ? '✔ пройдено' : `${done} / ${total}`) : `${cardsOf(id).length} гл.`;
+      return `<a class="plan-item" href="verbs.html?sec=${id}"><div class="n">${n}</div>
+        <div><h3>${esc(title)}</h3><p>${esc(desc)}</p></div>
+        <div class="meta">${prog}<div class="bar"><i style="width:${total ? Math.min(100, done / total * 100) : 0}%"></i></div></div></a>`;
+    };
+    $('overview').innerHTML = `
+      <section class="block" style="margin-top:24px">
+        <h2>Как меняются формы</h2>
+        <ul class="notes">
+          <li><b>Präsens</b>: гласная меняется только у <b>du</b> и <b>er/sie/es</b>: e → i (du sprichst, er spricht),
+            e → ie (er liest), a → ä (er fährt), au → äu (er läuft). ich и wir — без изменений: ich spreche, wir sprechen.</li>
+          <li><b>Präteritum</b>: у ich и er нет окончания: ich/er sprach, du sprachst, wir sprachen.
+            Смешанные глаголы меняют гласную и берут -te: bringen → brachte, denken → dachte.</li>
+          <li><b>Partizip II</b>: сильные — ge…en (gesprochen), смешанные — ge…t (gebracht).
+            Без ge-: неотделяемые приставки be-, ver-, ent-, er-, emp-, ge-, zer-, miss- (verstanden, bekommen).
+            С отделяемой приставкой ge стоит внутри: angerufen, eingeladen.</li>
+          <li><b>haben или sein</b>: sein — перемещение (fahren, fliegen, gehen), смена состояния (einschlafen, sterben, werden),
+            а также sein, bleiben, geschehen, gelingen. Остальные — haben.</li>
+          <li><b>Модальные</b>: в единственном числе ich = er и без окончания: ich kann, er kann (но wir können).
+            В Perfekt рядом с другим глаголом — двойной инфинитив: ich habe kommen können.</li>
+        </ul>
+      </section>
+      <h2 style="margin-top:28px">По типам чередования</h2><div class="plan">${VS.map((s, i) => item(s, i + 1)).join('')}</div>
+      <h2 style="margin-top:28px">По уровню</h2><div class="plan">${LEVELS.map((s, i) => item(s, ['A1', 'A2', 'B1'][i])).join('')}</div>`;
+    return;
+  }
+
+  /* ---------- one section ---------- */
+  const idx = LIST.findIndex((s) => s[0] === sec);
+  if (idx < 0) { location.replace('verbs.html'); return; }
+  const [, title, desc] = LIST[idx];
+  const isLevel = sec.startsWith('lvl-');
+  const cards = cardsOf(sec);
+  document.title = title + ' — Неправильные глаголы';
+  $('title').textContent = (isLevel ? 'Уровень ' : '') + title;
+  $('intro').textContent = desc;
+  $('back').href = 'verbs.html';
+  $('back').textContent = '← Глаголы';
+  $('toc').innerHTML = '<a href="#table">Список</a><a href="#practice">Упражнения</a>';
+  const src = isLevel ? allSrc : sec;
+  $('links').innerHTML = `<a class="pill" href="cards.html?src=${src}">🃏 ${isLevel ? 'Карточки всех глаголов' : 'Карточки темы'}</a><a class="pill" href="drive.html?src=${src}">🎧 Аудио-тренажёр</a>`;
+  $('table').classList.remove('hidden');
+  $('practice').classList.remove('hidden');
+  const group = isLevel ? LEVELS : VS;
+  const gi = group.findIndex((s) => s[0] === sec);
+  const prev = group[gi - 1], next = group[gi + 1];
+  $('pager').innerHTML = (prev ? `<a href="verbs.html?sec=${prev[0]}">← ${esc(prev[1])}</a>` : '') + '<span></span>' +
+    (next ? `<a href="verbs.html?sec=${next[0]}">${esc(next[1])} →</a>` : '');
+
+  /* table */
+  const rows = cards.map((c) => {
+    const p = parts(c);
+    return `<tr><td>
+      <button class="say" type="button" data-say="${esc(c.sayDe)}">🔊</button><b>${esc(c.de)}</b> <small class="lvl">${c.lvl}</small>
+      <div class="vforms"><span class="${p.p3Changes ? 'chg' : ''}">er ${esc(c.p3)}</span> · <span>${esc(c.prt)}</span> · <span>${esc(c.perf)}</span></div>
+      <div class="vforms"><small>${esc(c.ru)}</small></div></td></tr>`;
+  });
+  $('table-body').innerHTML = `<table class="reftable"><tbody>${rows.join('')}</tbody></table>`;
+  $('table-body').addEventListener('click', (e) => {
+    const b = e.target.closest('.say');
+    if (b) { Speech.cancel(); Speech.speak(b.dataset.say); }
+  });
+
+  /* ---------- generated exercises (tap only) ---------- */
+  const P = cards.map(parts);
+  const sets = [
+    { id: 'p3', type: 'choice', title: 'Präsens: er / sie / es',
+      help: 'Меняется ли гласная? e → i / ie, a → ä, au → äu — или остаётся как в инфинитиве. Глаголы с ei, ie, i, u в Präsens не меняются, их здесь нет.',
+      items: cards.map((c, i) => ({ q: `${c.de} → heute: er ___`, hint: c.ru, say: `er ${c.p3}`,
+        opts: options(c.p3, [P[i].p3Changes ? P[i].weakP3 : null], p3Traps(c, P[i])), a: c.p3 }))
+        .filter((it) => it.opts.length > 1) },
+    { id: 'prt', type: 'choice', title: 'Präteritum',
+      help: 'Форма er (= ich): без окончания у сильных, -te у смешанных и модальных.',
+      items: cards.map((c, i) => {
+        const main = c.prt.split(' ')[0];
+        return { q: `${c.de} → gestern: er ___`, hint: c.ru, say: `er ${c.prt}`,
+          opts: options(c.prt, DUAL(c) ? [] : [P[i].weakPrt], swaps(main, P[i].pre.length).map((w) => w + P[i].tail)), a: c.prt };
+      }) },
+    { id: 'part', type: 'choice', title: 'Partizip II',
+      help: 'ge…en у сильных, ge…t у смешанных; без ge- после be-, ver-, ent-, er-…; отделяемая приставка — перед ge.',
+      items: cards.map((c, i) => {
+        const p = P[i];
+        const skip = p.sep.length + (p.ge ? 2 : p.pre.length);
+        const trap = p.ge ? null : p.sep ? 'ge' + p.part : 'ge' + p.core;
+        const first = [p.pre || p.sep ? trap : null, DUAL(c) ? null : p.weakPart];
+        return { q: `${c.de} → er ${p.aux} ___`, hint: c.ru, say: `er ${c.perf}`,
+          opts: options(p.part, first, [...swaps(p.part, skip), trap]), a: p.part };
+      }) },
+    { id: 'aux', type: 'choice', opts: ['hat', 'ist'], title: 'Perfekt: haben или sein?',
+      help: 'sein — перемещение и смена состояния, а также sein, bleiben, geschehen, gelingen.',
+      items: cards.map((c, i) => ({ q: `${c.de}: er ___ ${P[i].part}`, hint: c.ru, a: P[i].aux, say: `er ${c.perf}` })) },
+    { id: 'inf', type: 'choice', title: 'Узнай глагол',
+      help: 'От какого инфинитива эта форма?',
+      items: cards.map((c, i) => {
+        const form = i % 2 ? `er ${c.perf}` : `er ${c.prt}`;
+        const pool = (cards.length >= 4 ? cards : ALL).map((x) => x.de);
+        return { q: `${form} ← ___`, say: form, opts: options(c.de, [], pool), a: c.de, note: c.ru };
+      }) },
+    { id: 'say', type: 'say', title: 'Три формы (устно)',
+      help: 'Назови вслух er-форму, Präteritum и Perfekt, открой ответ, отметь результат.',
+      items: cards.map((c) => ({ q: `${c.de} — ${c.ru}`, a: `er ${c.p3} · ${c.prt} · er ${c.perf}` })) },
+  ];
+
+  COURSE.lesson({ id: 'V-' + sec, num: 0, title, sets: sets.filter((st) => st.items.length >= (st.id === 'p3' ? 3 : 1)) });
+  document.body.dataset.lesson = 'V-' + sec;
+  const s = document.createElement('script');
+  s.src = 'assets/lesson.js';
+  document.body.append(s);
+})();
+</script>
+</body>
+</html>
