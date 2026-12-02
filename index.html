@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Немецкий — интенсивный курс-повторение</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main>
+  <div class="hero">
+    <span class="num">Немецкий · A1 → B2</span>
+    <h1>Интенсивный курс-повторение</h1>
+    <p>По программе учебника Завьяловой и Ильиной, в ускоренном темпе. Каждый урок: грамматика → слова →
+      текст → упражнения → перевод предложений. Всё, что можно, — без набора текста.</p>
+  </div>
+
+  <div class="tools">
+    <a class="tool" href="cards.html" style="--c:#2f6fbd">
+      <h2>🃏 Карточки</h2>
+      <p>Слова и предложения по урокам, темы управления, сильные глаголы. Трудные — в ★.</p>
+    </a>
+    <a class="tool" href="drive.html" style="--c:#c0602a">
+      <h2>🎧 Аудио-тренажёр</h2>
+      <p>В наушниках, без рук: вопрос по-русски → пауза → ответ по-немецки. Кнопки гарнитуры работают.</p>
+    </a>
+    <a class="tool" href="rektion.html" style="--c:#8a4fbf">
+      <h2>📌 Управление и формы</h2>
+      <p>Отдельный раздел, параллельно урокам: глаголы с падежами и предлогами по темам (gratulieren + D zu + D), предлоги, сильные глаголы.</p>
+    </a>
+  </div>
+
+  <h2 style="margin-top:34px">Уроки</h2>
+  <div class="plan" id="plan"></div>
+</main>
+
+<script src="assets/course.js"></script>
+<script src="data/curriculum.js"></script>
+<script>
+  const root = document.getElementById('plan');
+  for (const l of COURSE.curriculum) {
+    const id = 'L' + String(l.n).padStart(2, '0');
+    const el = document.createElement('a');
+    el.className = 'plan-item';
+    el.href = 'lesson.html?n=' + l.n;
+    let prog = 'не начат';
+    let pct = 0;
+    {
+      let st = {};
+      try { st = JSON.parse(localStorage.getItem('de-course:' + id)) || {}; } catch {}
+      const total = +localStorage.getItem('de-course:' + id + ':total') || 0;
+      const done = Object.keys(st).length;
+      if (total && done) { prog = done >= total ? '✔ пройден' : `${done} / ${total}`; pct = Math.min(100, (done / total) * 100); }
+    }
+    el.innerHTML = `
+      <div class="n">${l.n}</div>
+      <div><h3>${l.title} <span class="lvl">${l.lvl}</span></h3>
+        <p>${l.grammar}</p><p>Тема: ${l.theme} · книга: ${l.book}</p></div>
+      <div class="meta">${prog}<div class="bar"><i style="width:${pct}%"></i></div></div>`;
+    root.append(el);
+  }
+</script>
+</body>
+</html>

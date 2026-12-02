@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Управление и формы — Немецкий</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body style="--accent:#8a4fbf">
+<header class="top">
+  <a class="home" id="back" href="index.html">← Курс</a>
+  <nav class="toc" id="toc"></nav>
+  <div class="score"><span id="score"></span><div class="bar"><i id="bar"></i></div></div>
+</header>
+
+<main>
+  <div class="hero">
+    <span class="num">Отдельный раздел · параллельно урокам</span>
+    <h1 id="title">Управление и формы</h1>
+    <p id="intro">Глаголы, прилагательные и существительные, которые требуют определённого падежа или предлога,
+      предлоги по падежам и сильные глаголы по типам чередования. Учи по темам в любом порядке, параллельно урокам.</p>
+    <div class="lead-links" id="links"></div>
+  </div>
+
+  <div id="overview"></div>
+
+  <section id="table" class="block hidden">
+    <h2>Список</h2>
+    <div id="table-body"></div>
+  </section>
+
+  <section id="practice" class="block hidden">
+    <div class="practice-head">
+      <h2>Упражнения</h2>
+      <button id="reset-all" class="link" type="button">Сбросить всё</button>
+    </div>
+    <div id="practice-list"></div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<script src="assets/course.js"></script>
+<script src="data/curriculum.js"></script>
+<script src="data/reference.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const sec = new URLSearchParams(location.search).get('sec');
+  const S = COURSE.SECTIONS;
+
+  /* ---------- overview ---------- */
+  if (!sec) {
+    $('score').parentNode.remove();
+    $('links').innerHTML = `<a class="pill" href="cards.html?src=${S.map((s) => s[0])}">🃏 Все карточки раздела</a>`;
+    const groups = [
+      ['Глаголы с управлением', (id) => id.startsWith('r-')],
+      ['Прилагательные, существительные, предлоги', (id) => id.startsWith('a-') || id === 'preps'],
+      ['Сильные и неправильные глаголы', (id) => id.startsWith('v-')],
+    ];
+    let html = '';
+    for (const [name, test] of groups) {
+      html += `<h2 style="margin-top:28px">${name}</h2><div class="plan">`;
+      for (const [id, title, desc] of S.filter(([id]) => test(id))) {
+        const n = COURSE.section(id).length;
+        let st = {};
+        try { st = JSON.parse(localStorage.getItem('de-course:R-' + id)) || {}; } catch {}
+        const total = +localStorage.getItem('de-course:R-' + id + ':total') || 0;
+        const done = Object.keys(st).length;
+        const prog = total && done ? (done >= total ? '✔ пройдено' : `${done} / ${total}`) : `${n} шт.`;
+        html += `<a class="plan-item" href="rektion.html?sec=${id}"><div class="n">${S.findIndex((s) => s[0] === id) + 1}</div>
+          <div><h3>${esc(title)}</h3><p>${esc(desc)}</p></div>
+          <div class="meta">${prog}<div class="bar"><i style="width:${total ? Math.min(100, done / total * 100) : 0}%"></i></div></div></a>`;
+      }
+      html += '</div>';
+    }
+    $('overview').innerHTML = html;
+    return;
+  }
+
+  /* ---------- one section ---------- */
+  const idx = S.findIndex((s) => s[0] === sec);
+  const [, title, desc] = S[idx];
+  const cards = COURSE.section(sec);
+  document.title = title + ' — Немецкий';
+  $('title').textContent = title;
+  $('intro').textContent = desc;
+  $('back').href = 'rektion.html';
+  $('back').textContent = '← Управление';
+  $('toc').innerHTML = '<a href="#table">Список</a><a href="#practice">Упражнения</a>';
+  $('links').innerHTML = `<a class="pill" href="cards.html?src=${sec}">🃏 Карточки темы</a><a class="pill" href="drive.html?src=${sec}">🎧 Аудио-тренажёр</a>`;
+  $('table').classList.remove('hidden');
+  $('practice').classList.remove('hidden');
+  const prev = S[idx - 1], next = S[idx + 1];
+  $('pager').innerHTML = (prev ? `<a href="rektion.html?sec=${prev[0]}">← ${esc(prev[1])}</a>` : '') + '<span></span>' +
+    (next ? `<a href="rektion.html?sec=${next[0]}">${esc(next[1])} →</a>` : '');
+
+  /* table */
+  const rows = cards.map((c) => `<tr>
+    <td class="nowrap"><button class="say" type="button" data-say="${esc(c.sayDe + (c.ex ? ' ' + c.ex : ''))}">🔊</button><b>${esc(c.de)}</b>${c.gov ? ` <span class="gov">${esc(c.gov)}</span>` : ''}${c.forms ? `<div class="forms">${esc(c.forms)}</div>` : ''}</td>
+    <td>${esc(c.ru)}${c.ex ? `<div class="tex"><span class="de">${esc(c.ex)}</span><span class="ru"> — ${esc(c.exRu)}</span></div>` : ''}</td></tr>`);
+  $('table-body').innerHTML = `<table class="reftable"><tbody>${rows.join('')}</tbody></table>`;
+  $('table-body').addEventListener('click', (e) => {
+    const b = e.target.closest('.say');
+    if (b) { Speech.cancel(); Speech.speak(b.dataset.say); }
+  });
+
+  /* ---------- generated exercises ---------- */
+  const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+  const pickN = (pool, n, not) => {
+    const out = [];
+    const p = pool.filter((x) => !not.includes(x));
+    while (out.length < n && p.length) out.push(p.splice(Math.floor(Math.random() * p.length), 1)[0]);
+    return out;
+  };
+  const shuffle = (a) => a.sort(() => Math.random() - 0.5);
+  const PREPS = ['auf', 'an', 'über', 'von', 'aus', 'mit', 'bei', 'für', 'um', 'nach', 'vor', 'zu', 'in', 'gegen', 'unter'];
+  const CONTR = { zu: ['zum', 'zur'], von: ['vom'], bei: ['beim'], an: ['am', 'ans'], in: ['im', 'ins'], auf: ['aufs'], für: ['fürs'] };
+  const ALL_CONTR = Object.values(CONTR).flat();
+  const cap = (w, like) => (like[0] === like[0].toUpperCase() ? w[0].toUpperCase() + w.slice(1) : w);
+
+  /* blank the governing preposition in the example (last occurrence) */
+  function prepItem(c) {
+    if (!c.ex || !c.prep) return null;
+    const forms = [c.prep, ...(CONTR[c.prep] || [])];
+    const words = c.ex.split(/(\s+)/);
+    let at = -1;
+    words.forEach((w, i) => { if (forms.includes(w.toLowerCase().replace(/[.,!?]/g, ''))) at = i; });
+    if (at < 0) return null;
+    const found = words[at].replace(/[.,!?]/g, '');
+    const tail = words[at].slice(found.length);
+    const isContr = found.toLowerCase() !== c.prep;
+    const pool = isContr ? ALL_CONTR.filter((x) => !forms.includes(x)) : PREPS;
+    const opts = shuffle([found.toLowerCase(), ...pickN(pool, 3, forms)]).map((o) => cap(o, found));
+    const q = words.slice(0, at).join('') + '___' + tail + words.slice(at + 1).join('');
+    return { q, opts, a: found, say: c.ex, hint: c.de };
+  }
+  const caseOf = (gov, prep) => {
+    const m = gov.match(new RegExp(prep + '\\s*\\+\\s*([ADG])'));
+    return m ? m[1] : null;
+  };
+  const CASE = { A: 'Akkusativ', D: 'Dativ', G: 'Genitiv' };
+
+  const sets = [];
+  const kind = cards[0]?.k;
+  if (kind === 'r' || kind === 'a') {
+    const withPrep = cards.filter((c) => c.prep);
+    if (withPrep.length) {
+      sets.push({ id: 'prep', type: 'choice', title: 'Какой предлог?', help: 'Вставь предлог в пример. Подсказка — слово, которое им управляет.',
+        items: withPrep.map(prepItem).filter(Boolean) });
+      sets.push({ id: 'case', type: 'choice', opts: ['Akkusativ', 'Dativ'], title: 'Какой падеж после предлога?',
+        help: 'auf, über, für, um — обычно Akkusativ; von, aus, mit, bei, nach, zu — всегда Dativ; an, in, vor — зависит от слова.',
+        items: withPrep.map((c) => ({ q: `${c.de} ${c.prep} + ___`, a: CASE[caseOf(c.gov, c.prep)], say: c.ex || c.de })).filter((i) => i.a) });
+    }
+    const noPrep = cards.filter((c) => !c.prep);
+    if (noPrep.length) {
+      sets.push({ id: 'gov', type: 'choice', opts: ['+ D', '+ A', '+ D + A', '+ A + A'], title: 'Какое управление?',
+        help: 'Сравни с русским: «помогать <u>кому</u>» = helfen + D, но «спрашивать <u>кого</u>» = fragen + A.',
+        items: noPrep.map((c) => ({ q: `${c.de} ___`, a: c.gov, say: c.ex, hint: c.ru })) });
+    }
+    sets.push({ id: 'say', type: 'say', title: 'Переведи пример (устно)', help: 'Скажи по-немецки, открой ответ, отметь результат.',
+      items: cards.filter((c) => c.ex).map((c) => ({ q: c.exRu, a: c.ex })) });
+  }
+  if (kind === 'p') {
+    sets.push({ id: 'case', type: 'choice', opts: ['Akkusativ', 'Dativ', 'Genitiv', 'A / D'], title: 'Какой падеж?',
+      help: 'A / D — двойные предлоги: wohin? → Akkusativ, wo? → Dativ.',
+      items: cards.map((c) => ({ q: `${c.de} + ___`, a: c.gov.includes('wohin') ? 'A / D' : CASE[(c.gov.match(/\+ ([ADG])/) || [])[1]], say: c.ex })) });
+    sets.push({ id: 'prep', type: 'choice', title: 'Вставь предлог', items: cards.map(prepItem).filter(Boolean) });
+    sets.push({ id: 'say', type: 'say', title: 'Переведи пример (устно)', items: cards.map((c) => ({ q: c.exRu, a: c.ex })) });
+  }
+  if (kind === 'v') {
+    const parts = (c) => {
+      const sep = c.p3.includes(' ') ? c.p3.split(' ')[1] : '';
+      const base = sep ? c.de.slice(sep.length) : c.de;
+      const stem = base.replace(/e?n$/, '');
+      const ending = /[td]$/.test(stem) ? 'ete' : 'te';
+      return { sep, stem, weakPrt: stem + ending + (sep ? ' ' + sep : ''), weakP3: stem + (/[td]$/.test(stem) ? 'et' : 't') + (sep ? ' ' + sep : ''), part: c.perf.split(' ')[1] };
+    };
+    sets.push({ id: 'prt', type: 'choice', title: 'Präteritum', help: 'Выбери форму прошедшего времени (er/sie/es).',
+      items: cards.map((c) => { const p = parts(c); return { q: `${c.de} → er ___`, hint: c.ru, opts: shuffle([...new Set([c.prt, p.weakPrt, p.part])]), a: c.prt }; }) });
+    sets.push({ id: 'aux', type: 'choice', opts: ['hat', 'ist'], title: 'Perfekt: haben или sein?',
+      help: 'sein — глаголы движения и смены состояния (fahren, werden, sterben), а также sein, bleiben, passieren.',
+      items: cards.map((c) => ({ q: `${c.de}: er ___ ${parts(c).part}`, a: c.perf.split(' ')[0], say: `er ${c.perf}` })) });
+    const changing = cards.filter((c) => c.p3 !== parts(c).weakP3);
+    if (changing.length) {
+      sets.push({ id: 'p3', type: 'choice', title: 'Präsens: er/sie/es', help: 'Меняется ли корневая гласная у du и er?',
+        items: changing.map((c) => ({ q: `${c.de} → er ___`, opts: shuffle([...new Set([c.p3, parts(c).weakP3])]), a: c.p3 })) });
+    }
+  }
+
+  COURSE.lesson({ id: 'R-' + sec, num: 0, title, sets });
+  document.body.dataset.lesson = 'R-' + sec;
+  const s = document.createElement('script');
+  s.src = 'assets/lesson.js';
+  document.body.append(s);
+})();
+</script>
+</body>
+</html>
